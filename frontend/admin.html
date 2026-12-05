@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - FaceAuth</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between py-6 px-4 md:px-8">
+
+    <!-- Top Navbar -->
+    <header class="w-full max-w-7xl mx-auto flex items-center justify-between mb-8 glass-panel py-4 px-6 rounded-2xl border-white/5 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-400 to-violet-600 flex items-center justify-center glow-blue">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path>
+                </svg>
+            </div>
+            <span class="text-xl font-bold tracking-tight text-white glow-text-blue">
+                Admin<span class="text-gradient">Console</span>
+            </span>
+        </div>
+        
+        <div class="flex items-center gap-6">
+            <div class="text-right hidden sm:block">
+                <p id="admin-username" class="text-white font-semibold text-sm">Loading Admin...</p>
+                <p class="text-xs text-violet-400 font-medium">Role: Principal Administrator</p>
+            </div>
+            <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-lg border border-rose-500/20 text-xs text-rose-400 hover:bg-rose-500/10 transition-all font-medium">
+                Log Out
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="w-full max-w-7xl mx-auto flex-grow grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+        
+        <!-- Left Side: Navigation Links -->
+        <div class="lg:col-span-3 flex flex-col gap-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2 border-white/5">
+                <button id="nav-dash" onclick="switchAdminTab('dash')" class="w-full text-left px-4 py-3 rounded-xl text-xs font-semibold text-white bg-white/5 border border-white/10 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path></svg>
+                    Dashboard Stats
+                </button>
+                <button id="nav-logs" onclick="switchAdminTab('logs')" class="w-full text-left px-4 py-3 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    Attendance Logs
+                </button>
+                <button id="nav-students" onclick="switchAdminTab('students')" class="w-full text-left px-4 py-3 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 005.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    User Registry
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Side: Active Workspace -->
+        <div class="lg:col-span-9">
+            
+            <!-- PANEL 1: DASHBOARD STATS -->
+            <div id="panel-dash" class="admin-panel flex flex-col gap-6">
+                <!-- Stats grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-panel rounded-2xl p-5 border-white/5 relative">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Total Enrolled</p>
+                        <p id="stat-total-students" class="text-3xl font-extrabold text-white mt-1">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-5 border-white/5 relative">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Present Today</p>
+                        <p id="stat-present-today" class="text-3xl font-extrabold text-white mt-1">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-5 border-white/5 relative">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Attendance Rate</p>
+                        <p id="stat-attendance-rate" class="text-3xl font-extrabold text-cyan-400 mt-1 glow-text-blue">0%</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-5 border-white/5 relative">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Late Arrivals</p>
+                        <p id="stat-late-today" class="text-3xl font-extrabold text-violet-400 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Info summary -->
+                <div class="glass-panel rounded-3xl p-6 border-white/5 shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-violet-600/10 rounded-full blur-2xl"></div>
+                    <h3 class="text-lg font-bold text-white mb-2">Systems Operational</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed mb-4">
+                        Facial features mapping algorithm is running at nominal performance. Authentication attempts are evaluated with MediaPipe coordinates matching to ensure zero spoofing.
+                    </p>
+                    <div class="flex items-center gap-4 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5 text-emerald-400">
+                            <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                            Backend API: Active
+                        </span>
+                        <span class="flex items-center gap-1.5 text-cyan-400">
+                            <span class="w-2.5 h-2.5 bg-cyan-500 rounded-full"></span>
+                            Database: SQLite Local
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: ATTENDANCE LOGS -->
+            <div id="panel-logs" class="admin-panel hidden flex flex-col gap-6">
+                <div class="glass-panel rounded-3xl p-6 border-white/5 shadow-xl">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <h3 class="text-lg font-bold text-white">Attendance Log Database</h3>
+                        <button onclick="downloadCSV()" class="px-3.5 py-2 rounded-lg bg-cyan-500 text-xs font-bold text-white hover:bg-cyan-600 transition-colors flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Export logs (.CSV)
+                        </button>
+                    </div>
+
+                    <!-- Search/Filter Bar -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 font-semibold mb-1.5 uppercase">Search Student</label>
+                            <input type="text" id="log-search" oninput="loadLogsData()" class="w-full px-3.5 py-2 rounded-xl glass-input text-xs text-white" placeholder="Name or roll number...">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 font-semibold mb-1.5 uppercase">Start Date</label>
+                            <input type="date" id="log-start-date" onchange="loadLogsData()" class="w-full px-3.5 py-2 rounded-xl glass-input text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 font-semibold mb-1.5 uppercase">End Date</label>
+                            <input type="date" id="log-end-date" onchange="loadLogsData()" class="w-full px-3.5 py-2 rounded-xl glass-input text-xs text-white">
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-white/5 text-gray-500 font-semibold">
+                                    <th class="py-3 px-4">STUDENT</th>
+                                    <th class="py-3 px-4">ROLL NUMBER</th>
+                                    <th class="py-3 px-4">DATE & TIME</th>
+                                    <th class="py-3 px-4">DEVICE INFO</th>
+                                    <th class="py-3 px-4 text-right">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody">
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-gray-500">Querying database...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: USER REGISTRY -->
+            <div id="panel-students" class="admin-panel hidden flex flex-col gap-8">
+                <!-- Students Directory Table -->
+                <div class="glass-panel rounded-3xl p-6 border-white/5 shadow-xl">
+                    <h3 class="text-lg font-bold text-white mb-6">Student Directory</h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-white/5 text-gray-500 font-semibold">
+                                    <th class="py-3 px-4">PHOTO</th>
+                                    <th class="py-3 px-4">NAME</th>
+                                    <th class="py-3 px-4">ROLL NUMBER</th>
+                                    <th class="py-3 px-4">EMAIL</th>
+                                    <th class="py-3 px-4">FACE REGISTERED</th>
+                                    <th class="py-3 px-4">ATTENDANCE RATE</th>
+                                    <th class="py-3 px-4 text-right">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-tbody">
+                                <tr>
+                                    <td colspan="7" class="py-6 text-center text-gray-500">Querying database...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Administrators Directory Table -->
+                <div class="glass-panel rounded-3xl p-6 border-white/5 shadow-xl">
+                    <h3 class="text-lg font-bold text-white mb-6">Administrator Directory</h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-white/5 text-gray-500 font-semibold">
+                                    <th class="py-3 px-4">USERNAME</th>
+                                    <th class="py-3 px-4">EMAIL</th>
+                                    <th class="py-3 px-4">REGISTERED DATE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admins-tbody">
+                                <tr>
+                                    <td colspan="3" class="py-6 text-center text-gray-500">Querying database...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-7xl mx-auto text-center mt-8 pt-4 border-t border-white/5">
+        <p class="text-xs text-gray-600 font-medium">
+            &copy; 2026 FaceAuth Attendance System. Powered by Google MediaPipe Face Mesh & Python FastAPI.
+        </p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/common.js"></script>
+    <script>
+        let authData = null;
+        let globalLogs = []; // Cache to support CSV export
+
+        window.onload = () => {
+            authData = checkAuth("admin");
+            if (authData) {
+                document.getElementById("admin-username").textContent = authData.user.username;
+                loadDashboardStats();
+                loadLogsData();
+                loadStudentsData();
+                loadAdminsData();
+            }
+        };
+
+        function handleLogout() {
+            clearAuth();
+            showToast("Admin logged out.", "info");
+            setTimeout(() => window.location.href = "index.html", 500);
+        }
+
+        // Tab switches
+        function switchAdminTab(panelId) {
+            document.querySelectorAll(".admin-panel").forEach(panel => panel.classList.add("hidden"));
+            document.getElementById(`panel-${panelId}`).classList.remove("hidden");
+            
+            document.querySelectorAll("[id^='nav-']").forEach(btn => {
+                btn.className = "w-full text-left px-4 py-3 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all flex items-center gap-2";
+            });
+            
+            const activeBtn = document.getElementById(`nav-${panelId}`);
+            activeBtn.className = "w-full text-left px-4 py-3 rounded-xl text-xs font-semibold text-white bg-white/5 border border-white/10 transition-all flex items-center gap-2";
+            
+            // Reload context details
+            if (panelId === 'dash') loadDashboardStats();
+            else if (panelId === 'logs') loadLogsData();
+            else if (panelId === 'students') {
+                loadStudentsData();
+                loadAdminsData();
+            }
+        }
+
+        async function loadDashboardStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/dashboard-stats`, {
+                    headers: { "Authorization": `Bearer ${authData.token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById("stat-total-students").textContent = data.total_students;
+                    document.getElementById("stat-present-today").textContent = data.present_today;
+                    document.getElementById("stat-attendance-rate").textContent = `${data.attendance_rate}%`;
+                    document.getElementById("stat-late-today").textContent = data.late_today;
+                }
+            } catch (err) {
+                showToast("Failed to fetch statistics.", "error");
+            }
+        }
+
+        async function loadLogsData() {
+            const search = document.getElementById("log-search").value;
+            const start = document.getElementById("log-start-date").value;
+            const end = document.getElementById("log-end-date").value;
+            
+            let queryParams = new URLSearchParams();
+            if (search) queryParams.append("search", search);
+            if (start) queryParams.append("start_date", start);
+            if (end) queryParams.append("end_date", end);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/attendance-logs?${queryParams.toString()}`, {
+                    headers: { "Authorization": `Bearer ${authData.token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    globalLogs = data; // Store in cache
+                    const tbody = document.getElementById("logs-tbody");
+                    if (data.length === 0) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-gray-500">No logs matching standard parameters.</td>
+                            </tr>
+                        `;
+                    } else {
+                        tbody.innerHTML = data.map(log => {
+                            let badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20">Present</span>`;
+                            if (log.status === 'Late') {
+                                badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-semibold border border-amber-500/20">Late</span>`;
+                            }
+                            return `
+                                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                    <td class="py-3.5 px-4 font-semibold text-white">${log.student_name}</td>
+                                    <td class="py-3.5 px-4 text-cyan-400 font-medium">${log.roll_number}</td>
+                                    <td class="py-3.5 px-4 text-gray-400">${log.timestamp}</td>
+                                    <td class="py-3.5 px-4 text-gray-500 truncate max-w-[220px]">${log.device_info || 'Kiosk Scanner'}</td>
+                                    <td class="py-3.5 px-4 text-right">${badge}</td>
+                                </tr>
+                            `;
+                        }).join("");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadStudentsData() {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/students`, {
+                    headers: { "Authorization": `Bearer ${authData.token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    const tbody = document.getElementById("students-tbody");
+                    if (data.length === 0) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-gray-500">No students enrolled yet.</td>
+                            </tr>
+                        `;
+                    } else {
+                        tbody.innerHTML = data.map(student => {
+                            const faceBadge = student.face_registered 
+                                ? `<span class="text-emerald-400 font-medium flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Face Registered</span>`
+                                : `<span class="text-amber-400 font-medium flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Missing Face (Re-register Needed)</span>`;
+                            return `
+                                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                    <td class="py-3.5 px-4">
+                                        <img id="admin-student-photo-${student.id}" alt="${student.roll_number}" class="hidden w-9 h-9 rounded-lg object-cover border border-cyan-500/40">
+                                        <span id="admin-student-no-photo-${student.id}" class="text-[10px] text-gray-500">None</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-semibold text-white">${student.name}</td>
+                                    <td class="py-3.5 px-4 text-cyan-400 font-medium">${student.roll_number}</td>
+                                    <td class="py-3.5 px-4 text-gray-400">${student.email}</td>
+                                    <td class="py-3.5 px-4">${faceBadge}</td>
+                                    <td class="py-3.5 px-4 text-white font-medium">${student.attendance_rate}%</td>
+                                    <td class="py-3.5 px-4 text-right">
+                                        <button onclick="deleteStudent(${student.id}, '${student.name}')" class="text-rose-400 hover:text-rose-300 font-semibold hover:underline">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("");
+
+                        data.forEach(async student => {
+                            if (student.has_photo) {
+                                const imgEl = document.getElementById(`admin-student-photo-${student.id}`);
+                                const loaded = await loadAuthenticatedPhoto(`${API_BASE}/api/admin/students/${student.id}/photo`, authData.token, imgEl);
+                                if (loaded) {
+                                    document.getElementById(`admin-student-no-photo-${student.id}`)?.classList.add("hidden");
+                                }
+                            }
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadAdminsData() {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/admins`, {
+                    headers: { "Authorization": `Bearer ${authData.token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    const tbody = document.getElementById("admins-tbody");
+                    if (data.length === 0) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="3" class="py-6 text-center text-gray-500">No admins found.</td>
+                            </tr>
+                        `;
+                    } else {
+                        tbody.innerHTML = data.map(admin => {
+                            return `
+                                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                    <td class="py-3.5 px-4 font-semibold text-white">${admin.username}</td>
+                                    <td class="py-3.5 px-4 text-cyan-400 font-medium">${admin.email}</td>
+                                    <td class="py-3.5 px-4 text-gray-400">${admin.created_at}</td>
+                                </tr>
+                            `;
+                        }).join("");
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function deleteStudent(studentId, name) {
+            if (!confirm(`Are you sure you want to permanently delete student ${name} and all their attendance logs?`)) {
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/students/${studentId}`, {
+                    method: "DELETE",
+                    headers: { "Authorization": `Bearer ${authData.token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message, "success");
+                    loadStudentsData();
+                    loadDashboardStats();
+                } else {
+                    showToast(data.detail || "Deletion failed.", "error");
+                }
+            } catch (err) {
+                showToast("Connection failed.", "error");
+            }
+        }
+
+        // CSV Export Helper
+        function downloadCSV() {
+            if (globalLogs.length === 0) {
+                showToast("No log records available to export.", "error");
+                return;
+            }
+            
+            // Header
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Student Name,Roll Number,Email,Date & Time,Device Info,Status\n";
+            
+            // Rows
+            globalLogs.forEach(log => {
+                const name = `"${log.student_name.replace(/"/g, '""')}"`;
+                const roll = `"${log.roll_number.replace(/"/g, '""')}"`;
+                const email = `"${log.email.replace(/"/g, '""')}"`;
+                const time = `"${log.timestamp}"`;
+                const device = `"${(log.device_info || 'Kiosk Scanner').replace(/"/g, '""')}"`;
+                const status = `"${log.status}"`;
+                
+                csvContent += `${name},${roll},${email},${time},${device},${status}\n`;
+            });
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Attendance_Export_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV export initiated!", "success");
+        }
+    </script>
+</body>
+</html>

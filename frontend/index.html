@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Authentication - Attendance Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/app.css">
+    
+    <!-- MediaPipe FaceMesh libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+<body class="min-h-screen flex flex-col justify-between py-6 px-4 md:px-8">
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mx-auto flex items-center justify-between mb-8">
+        <div class="flex items-center gap-3">
+            <!-- Logo Icon -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-400 to-violet-600 flex items-center justify-center glow-blue">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
+                </svg>
+            </div>
+            <span class="text-2xl font-bold tracking-tight text-white font-sans glow-text-blue">
+                Face <span class="text-gradient">Authentication</span>
+            </span>
+        </div>
+        <div class="flex gap-4">
+            <button id="kiosk-mode-btn" onclick="switchTab('kiosk')" class="px-4 py-2 rounded-lg glass-panel text-sm text-cyan-400 hover:text-white transition-colors duration-300 font-medium flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+                Kiosk Scanner Mode
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-5xl mx-auto flex-grow flex items-center justify-center py-4">
+        
+        <!-- Main Card Container -->
+        <div class="w-full glass-panel rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden border border-white/5">
+            
+            <!-- Background lights inside card -->
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl"></div>
+            
+            <!-- Navigation Tabs -->
+            <div class="flex border-b border-white/10 mb-8 pb-1 gap-6 text-sm md:text-base overflow-x-auto">
+                <button id="tab-student" onclick="switchTab('student')" class="text-white border-b-2 border-cyan-500 pb-3 font-semibold transition-all">Student Portal</button>
+                <button id="tab-admin" onclick="switchTab('admin')" class="text-text-secondary pb-3 font-medium transition-all hover:text-white">Admin Portal</button>
+                <button id="tab-register" onclick="switchTab('register')" class="text-text-secondary pb-3 font-medium transition-all hover:text-white">Register Student</button>
+            </div>
+
+            <!-- TAB 1: STUDENT PORTAL -->
+            <div id="content-student" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-5">
+                        <h2 class="text-3xl font-extrabold text-white mb-2 leading-tight">Welcome back, Student</h2>
+                        <p class="text-gray-400 text-sm mb-6">Log in using your registered email or roll number, password, and live face verification against your permanent registration photo.</p>
+                        
+                        <form id="student-login-form" onsubmit="handleStudentLogin(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Email Address or Roll Number</label>
+                                <input type="text" id="student-login-identity" required oninput="resetFaceSetupMode()" class="w-full px-4 py-3 rounded-xl glass-input text-white text-sm" placeholder="student@university.edu or CS2026045">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="block text-sm font-medium text-gray-300">Password</label>
+                                    <button type="button" onclick="openForgotPassword('student')" class="text-xs text-cyan-400 hover:text-white transition-colors focus:outline-none">Forgot Password?</button>
+                                </div>
+                                <div class="relative">
+                                    <input type="password" id="student-login-password" required oninput="resetFaceSetupMode()" class="w-full pl-4 pr-10 py-3 rounded-xl glass-input text-white text-sm" placeholder="••••••••">
+                                    <button type="button" onclick="togglePassword('student-login-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="login-image-data">
+                            <div id="student-login-alert" class="hidden rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"></div>
+                            <div id="login-face-setup-panel" class="hidden rounded-xl border border-amber-400/40 bg-amber-500/10 p-3.5 space-y-2.5">
+                                <p id="login-face-setup-msg" class="text-xs text-amber-200 leading-relaxed"></p>
+                                <div class="flex gap-2">
+                                    <button type="button" id="register-missing-face-btn" onclick="handleRegisterMissingFace()" class="flex-1 py-2.5 px-3 rounded-lg bg-gradient-to-r from-amber-500 to-cyan-500 text-xs font-semibold text-white shadow-md hover:opacity-95 transition-all">
+                                        Register Face Profile
+                                    </button>
+                                    <button type="button" onclick="resetFaceSetupMode()" class="px-3 py-2.5 rounded-lg border border-white/15 text-xs text-gray-300 hover:text-white transition-colors">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" id="student-login-submit-btn" class="w-full py-3 rounded-xl btn-primary shadow-lg font-medium text-sm transition-all duration-300 flex justify-center items-center gap-2">
+                                Verify Face &amp; Access Student Portal
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-7 flex flex-col items-center justify-center">
+                        <div class="scanner-container relative w-full aspect-video bg-black/60 flex items-center justify-center shadow-inner">
+                            <span id="loading-mediapipe-login" class="text-sm text-cyan-400 font-medium">Start camera to verify your face</span>
+                            <video id="webcam-login" class="absolute inset-0 w-full h-full object-cover hidden" autoplay playsinline muted></video>
+                            <canvas id="canvas-mesh-login" class="absolute inset-0 w-full h-full object-cover hidden"></canvas>
+                            <div class="scan-laser"></div>
+                            <div class="absolute inset-4 border border-cyan-500/10 pointer-events-none rounded-lg flex items-center justify-center">
+                                <div class="w-32 h-32 md:w-44 md:h-44 rounded-full border-2 border-dashed border-cyan-400/30"></div>
+                            </div>
+                        </div>
+                        <div class="w-full flex justify-between gap-4 mt-4">
+                            <button type="button" onclick="startCamera('login')" class="flex-1 py-2 rounded-lg glass-panel text-xs text-white hover:border-cyan-500 transition-colors flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Start Camera
+                            </button>
+                            <button type="button" onclick="captureSnapshot('login')" class="flex-1 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-500 text-xs font-semibold text-white glow-blue transition-all duration-300">
+                                Capture Login Photo
+                            </button>
+                        </div>
+                        <div class="w-full flex items-center justify-center gap-3 mt-2">
+                            <img id="login-photo-preview" alt="Captured login face" class="hidden w-10 h-10 rounded-lg object-cover border border-emerald-400/60">
+                            <div id="login-captured-status" class="text-xs text-cyan-400 text-center font-medium">Capture your live photo to match your registered email/roll number</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ADMIN PORTAL -->
+            <div id="content-admin" class="tab-content hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-white mb-2 leading-tight">Admin Console</h2>
+                        <p class="text-gray-400 mb-6">Log in as administrator to manage students, set configuration and access reporting analytics.</p>
+                        
+                        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Username or Email</label>
+                                <input type="text" id="admin-login-identity" required class="w-full px-4 py-3 rounded-xl glass-input text-white text-sm" placeholder="admin_username or email">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="block text-sm font-medium text-gray-300">Password</label>
+                                    <button type="button" onclick="openForgotPassword('admin')" class="text-xs text-violet-400 hover:text-white transition-colors focus:outline-none">Forgot Password?</button>
+                                </div>
+                                <div class="relative">
+                                    <input type="password" id="admin-login-password" required class="w-full pl-4 pr-10 py-3 rounded-xl glass-input text-white text-sm" placeholder="••••••••">
+                                    <button type="button" onclick="togglePassword('admin-login-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl btn-secondary shadow-lg font-medium text-sm transition-all duration-300 flex justify-center items-center gap-2">
+                                Access Admin Console
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </button>
+                        </form>
+                        <p class="text-xs text-gray-500 mt-4 text-center">
+                            Don't have an admin account? <a href="#" onclick="showAdminRegister()" class="text-violet-400 hover:underline">Register Admin</a>
+                        </p>
+                    </div>
+                    
+                    <!-- Admin Registration Form (hidden by default) -->
+                    <div id="admin-register-panel" class="hidden">
+                        <h3 class="text-xl font-bold text-white mb-2">Create Admin Account</h3>
+                        <p class="text-xs text-gray-400 mb-4">Register an administrative account for the local environment.</p>
+                        
+                        <form id="admin-register-form" onsubmit="handleAdminRegister(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-300 mb-1">Username</label>
+                                <input type="text" id="admin-reg-username" required class="w-full px-3 py-2 rounded-lg glass-input text-white text-xs" placeholder="admin">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-300 mb-1">Email</label>
+                                <input type="email" id="admin-reg-email" required class="w-full px-3 py-2 rounded-lg glass-input text-white text-xs" placeholder="admin@university.edu">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-300 mb-1">Password</label>
+                                <div class="relative">
+                                    <input type="password" id="admin-reg-password" required class="w-full pl-3 pr-8 py-2 rounded-lg glass-input text-white text-xs" placeholder="••••••••">
+                                    <button type="button" onclick="togglePassword('admin-reg-password', this)" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-lg btn-secondary shadow-lg font-medium text-xs">
+                                Register Admin
+                            </button>
+                        </form>
+                        <button onclick="hideAdminRegister()" class="w-full mt-2 text-center text-xs text-gray-400 hover:text-white">
+                            Back to Login
+                        </button>
+                    </div>
+                    
+                    <div class="hidden md:flex justify-center">
+                        <div class="w-80 h-80 rounded-full border border-violet-500/20 flex items-center justify-center relative glow-purple">
+                            <div class="w-64 h-64 rounded-full border border-cyan-500/20 flex items-center justify-center">
+                                <div class="w-48 h-48 rounded-3xl bg-gradient-to-tr from-violet-500/10 to-cyan-500/10 flex items-center justify-center border border-white/10">
+                                    <svg class="w-24 h-24 text-violet-400 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: REGISTER STUDENT -->
+            <div id="content-register" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Form side -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <h2 class="text-2xl font-bold text-white leading-tight">Student Enrollment</h2>
+                        <p class="text-sm text-gray-400">Your details and captured face photo become your <span class="text-cyan-400 font-semibold">permanent</span> login identity. Existing students with a missing face profile can also enter their existing details and password here to register their face.</p>
+                        
+                        <form id="student-register-form" onsubmit="handleStudentRegister(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-1">Full Name</label>
+                                <input type="text" id="reg-name" required class="w-full px-3 py-2 rounded-lg glass-input text-white text-xs" placeholder="John Doe">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-1">Roll Number / ID</label>
+                                <input type="text" id="reg-roll" required class="w-full px-3 py-2 rounded-lg glass-input text-white text-xs" placeholder="CS2026045">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-1">Email Address</label>
+                                <input type="email" id="reg-email" required class="w-full px-3 py-2 rounded-lg glass-input text-white text-xs" placeholder="john.doe@university.edu">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-1">Password</label>
+                                <div class="relative">
+                                    <input type="password" id="reg-password" required class="w-full pl-3 pr-8 py-2 rounded-lg glass-input text-white text-xs" placeholder="••••••••">
+                                    <button type="button" onclick="togglePassword('reg-password', this)" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Hidden inputs for captured image blob -->
+                            <input type="hidden" id="reg-image-data">
+                            
+                            <button type="submit" id="reg-submit-btn" disabled class="w-full py-3 mt-4 rounded-xl bg-gray-700 text-gray-400 font-semibold text-sm transition-all duration-300 cursor-not-allowed">
+                                Complete Enrollment (Scan Face First)
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Face Mesh Scanning Side -->
+                    <div class="lg:col-span-7 flex flex-col items-center justify-center">
+                        <div id="scanner-wrapper" class="scanner-container relative w-full aspect-video bg-black/60 flex items-center justify-center shadow-inner">
+                            <span id="loading-mediapipe" class="text-sm text-cyan-400 font-medium animate-pulse">Initializing camera & face mesh...</span>
+                            <video id="webcam-reg" class="absolute inset-0 w-full h-full object-cover hidden" autoplay playsinline muted></video>
+                            <canvas id="canvas-mesh-reg" class="absolute inset-0 w-full h-full object-cover hidden"></canvas>
+                            <div class="scan-laser"></div>
+                            
+                            <!-- Sci-fi Overlay Frame -->
+                            <div class="absolute inset-4 border border-cyan-500/10 pointer-events-none rounded-lg flex items-center justify-center">
+                                <div class="w-32 h-32 md:w-48 md:h-48 rounded-full border-2 border-dashed border-cyan-400/30 flex items-center justify-center animate-[spin_30s_linear_infinite]">
+                                    <div class="w-24 h-24 md:w-36 md:h-36 rounded-full border border-violet-500/20"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="w-full flex justify-between gap-4 mt-4">
+                            <button type="button" onclick="startCamera('reg')" class="flex-1 py-2 rounded-lg glass-panel text-xs text-white hover:border-cyan-500 transition-colors flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Start Camera
+                            </button>
+                            <button type="button" id="capture-btn" onclick="captureSnapshot('reg')" class="flex-1 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-500 text-xs font-semibold text-white glow-blue transition-all duration-300">
+                                Capture Permanent Photo
+                            </button>
+                        </div>
+                        <div class="w-full flex items-center justify-center gap-3 mt-2">
+                            <img id="reg-photo-preview" alt="Captured permanent photo" class="hidden w-12 h-12 rounded-lg object-cover border border-emerald-400/60">
+                            <div id="captured-status" class="text-xs text-cyan-400 text-center font-medium">No permanent photo captured yet</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: QUICK ATTENDANCE KIOSK -->
+            <div id="content-kiosk" class="tab-content hidden">
+                <div class="max-w-xl mx-auto flex flex-col items-center">
+                    <h2 class="text-2xl font-bold text-white mb-2 text-center leading-tight">Quick Scan Attendance</h2>
+                    <p class="text-sm text-gray-400 mb-6 text-center">Stand directly in front of the scanner. The system will map your facial features automatically to verify and record attendance.</p>
+                    
+                    <div id="kiosk-scanner-container" class="scanner-container active relative w-full aspect-video bg-black/60 flex items-center justify-center shadow-inner mb-6">
+                        <span id="kiosk-status-text" class="text-sm text-cyan-400 font-medium animate-pulse">Initializing Scanner...</span>
+                        <video id="webcam-kiosk" class="absolute inset-0 w-full h-full object-cover hidden" autoplay playsinline muted></video>
+                        <canvas id="canvas-mesh-kiosk" class="absolute inset-0 w-full h-full object-cover hidden"></canvas>
+                        <div class="scan-laser"></div>
+                        
+                        <!-- Scanning Reticle -->
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div class="w-48 h-48 md:w-56 md:h-56 rounded-3xl border-2 border-cyan-400/40 relative">
+                                <div class="absolute -top-1.5 -left-1.5 w-6 h-6 border-t-4 border-l-4 border-cyan-400"></div>
+                                <div class="absolute -top-1.5 -right-1.5 w-6 h-6 border-t-4 border-r-4 border-cyan-400"></div>
+                                <div class="absolute -bottom-1.5 -left-1.5 w-6 h-6 border-b-4 border-l-4 border-cyan-400"></div>
+                                <div class="absolute -bottom-1.5 -right-1.5 w-6 h-6 border-b-4 border-r-4 border-cyan-400"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full flex gap-4">
+                        <button onclick="startCamera('kiosk')" class="flex-1 py-3 rounded-xl glass-panel text-sm text-white hover:border-cyan-500 transition-colors flex items-center justify-center gap-2">
+                            Activate Scanner Camera
+                        </button>
+                        <button id="scan-kiosk-btn" onclick="triggerKioskScan()" class="flex-1 py-3 rounded-xl btn-primary glow-blue text-sm">
+                            Scan Face & Mark Attendance
+                        </button>
+                    </div>
+                    <button onclick="switchTab('student')" class="mt-6 text-xs text-gray-500 hover:text-white transition-colors">
+                        ← Back to Portals
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+
+
+    <!-- Footer -->
+    <footer class="w-full max-w-7xl mx-auto text-center mt-8 pt-4 border-t border-white/5">
+        <p class="text-xs text-gray-600 font-medium">
+            &copy; 2026 Face Authentication Attendance System. Powered by Google MediaPipe Face Mesh & Python FastAPI.
+        </p>
+    </footer>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgot-password-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div class="w-full max-w-md glass-panel rounded-3xl p-6 md:p-8 border border-white/10 shadow-2xl relative">
+            <button onclick="closeForgotPassword()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+            <h3 id="forgot-modal-title" class="text-2xl font-bold text-white mb-2">Reset Password</h3>
+            <p id="forgot-modal-desc" class="text-sm text-gray-400 mb-6">Enter your details to reset your password.</p>
+            
+            <form id="forgot-password-form" onsubmit="handleForgotPasswordSubmit(event)" class="space-y-4">
+                <input type="hidden" id="forgot-role">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Email Address</label>
+                    <input type="email" id="forgot-email" required class="w-full px-3 py-2.5 rounded-xl glass-input text-white text-sm" placeholder="user@university.edu">
+                </div>
+                
+                <!-- Roll Number (for students) or Username (for admins) -->
+                <div id="forgot-identifier-container">
+                    <label id="forgot-identifier-label" class="block text-xs font-semibold text-gray-300 mb-1">Roll Number / ID</label>
+                    <input type="text" id="forgot-identifier" required class="w-full px-3 py-2.5 rounded-xl glass-input text-white text-sm" placeholder="CS2026045">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">New Password</label>
+                    <div class="relative">
+                        <input type="password" id="forgot-new-password" required class="w-full pl-3 pr-10 py-2.5 rounded-xl glass-input text-white text-sm" placeholder="••••••••">
+                        <button type="button" onclick="togglePassword('forgot-new-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <button type="submit" class="w-full py-3 mt-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 text-sm font-semibold text-white glow-blue hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
+                    Reset Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/common.js"></script>
+    <script>
+        // Toggle password visibility helper
+        function togglePassword(inputId, button) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            
+            // Check if the current button contains w-4 or w-5 to keep it consistent
+            const currentSvg = button.querySelector('svg');
+            const svgClass = currentSvg ? currentSvg.className.animVal || currentSvg.className.baseVal || 'w-5 h-5' : 'w-5 h-5';
+            
+            if (isPassword) {
+                // Eye off (slashed eye) icon - show password, click to hide
+                button.innerHTML = `
+                    <svg class="${svgClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"></path>
+                    </svg>
+                `;
+            } else {
+                // Eye icon - hide password, click to show
+                button.innerHTML = `
+                    <svg class="${svgClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                `;
+            }
+        }
+
+        // Tab switching logic
+        function switchTab(tab) {
+            // Stop cameras if running
+            stopAllCameras();
+            
+            // Toggle active styles on buttons
+            document.querySelectorAll("[id^='tab-']").forEach(btn => {
+                btn.className = "text-text-secondary pb-3 font-medium transition-all hover:text-white";
+            });
+            
+            const activeTabBtn = document.getElementById(`tab-${tab}`);
+            if (activeTabBtn) {
+                activeTabBtn.className = "text-white border-b-2 border-cyan-500 pb-3 font-semibold transition-all";
+            }
+            
+            // Toggle visibility of panels
+            document.querySelectorAll(".tab-content").forEach(panel => {
+                panel.classList.add("hidden");
+            });
+            document.getElementById(`content-${tab}`).classList.remove("hidden");
+            
+            // Auto start camera if switching to Kiosk mode
+            if (tab === 'kiosk') {
+                setTimeout(() => startCamera('kiosk'), 300);
+            }
+        }
+        
+        function showAdminRegister() {
+            document.querySelector('#content-admin form').classList.add('hidden');
+            document.getElementById('admin-register-panel').classList.remove('hidden');
+        }
+        
+        function hideAdminRegister() {
+            document.getElementById('admin-register-panel').classList.add('hidden');
+            document.querySelector('#content-admin form').classList.remove('hidden');
+        }
+
+        // Camera & MediaPipe Setup
+        const CAMERA_MODES = {
+            login: {
+                videoId: "webcam-login",
+                canvasId: "canvas-mesh-login",
+                loaderId: "loading-mediapipe-login",
+                inputId: "login-image-data",
+                statusId: "login-captured-status",
+                previewId: "login-photo-preview",
+            },
+            reg: {
+                videoId: "webcam-reg",
+                canvasId: "canvas-mesh-reg",
+                loaderId: "loading-mediapipe",
+                inputId: "reg-image-data",
+                statusId: "captured-status",
+                previewId: "reg-photo-preview",
+            },
+            kiosk: {
+                videoId: "webcam-kiosk",
+                canvasId: "canvas-mesh-kiosk",
+                loaderId: "kiosk-status-text",
+            },
+        };
+
+        let currentStream = null;
+        let activeCameraInstance = null;
+        let activeMeshInstance = null;
+        let activeCameraMode = null; // 'login', 'reg', or 'kiosk'
+        let hasFaceDetected = false;
+
+        function stopAllCameras() {
+            if (activeCameraInstance) {
+                try { activeCameraInstance.stop(); } catch (_) {}
+                activeCameraInstance = null;
+            }
+            if (activeMeshInstance) {
+                try { activeMeshInstance.close(); } catch (_) {}
+                activeMeshInstance = null;
+            }
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            Object.values(CAMERA_MODES).forEach(cfg => {
+                document.getElementById(cfg.videoId)?.classList.add("hidden");
+                document.getElementById(cfg.canvasId)?.classList.add("hidden");
+            });
+            activeCameraMode = null;
+            hasFaceDetected = false;
+        }
+
+        async function startCamera(mode) {
+            const cfg = CAMERA_MODES[mode];
+            if (!cfg) return;
+            stopAllCameras();
+            activeCameraMode = mode;
+            hasFaceDetected = false;
+            
+            const video = document.getElementById(cfg.videoId);
+            const canvas = document.getElementById(cfg.canvasId);
+            const loader = document.getElementById(cfg.loaderId);
+            
+            loader.textContent = "Starting camera...";
+            loader.classList.remove("hidden");
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480, facingMode: "user" },
+                    audio: false
+                });
+                
+                currentStream = stream;
+                video.srcObject = stream;
+                video.classList.remove("hidden");
+                canvas.classList.remove("hidden");
+                loader.classList.add("hidden");
+                
+                // Initialize MediaPipe FaceMesh for drawing landmarks in browser
+                initMediaPipeMesh(mode, video, canvas);
+            } catch (err) {
+                console.error("Camera access failed:", err);
+                loader.textContent = "Error: Camera access blocked or not found.";
+                showToast("Could not access webcam. Please verify permissions.", "error");
+            }
+        }
+
+        function initMediaPipeMesh(mode, video, canvas) {
+            const ctx = canvas.getContext("2d");
+            
+            // Adjust canvas size to video aspect ratio
+            video.addEventListener('loadedmetadata', () => {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+            });
+            
+            // Load MediaPipe Face Mesh client-side
+            const mesh = new FaceMesh({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+            });
+            
+            mesh.setOptions({
+                maxNumFaces: 1,
+                refineLandmarks: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            
+            mesh.onResults((results) => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    hasFaceDetected = true;
+                    const landmarks = results.multiFaceLandmarks[0];
+                    
+                    // Draw futuristic face mesh nodes on screen
+                    ctx.fillStyle = "rgba(6, 182, 212, 0.6)";
+                    ctx.strokeStyle = "rgba(139, 92, 246, 0.4)";
+                    ctx.lineWidth = 0.5;
+                    
+                    const keyConnections = [
+                        // Left eye contour
+                        [33, 7, 163, 144, 145, 153, 154, 33],
+                        // Right eye contour
+                        [263, 249, 390, 373, 374, 380, 381, 263],
+                        // Outer lips
+                        [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291],
+                        [291, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95, 78, 61],
+                        // Nose bridge
+                        [168, 6, 197, 195, 5]
+                    ];
+                    
+                    keyConnections.forEach(conn => {
+                        ctx.beginPath();
+                        conn.forEach((idx, i) => {
+                            const pt = landmarks[idx];
+                            if (i === 0) ctx.moveTo(pt.x * canvas.width, pt.y * canvas.height);
+                            else ctx.lineTo(pt.x * canvas.width, pt.y * canvas.height);
+                        });
+                        ctx.stroke();
+                    });
+                    
+                    // Render points
+                    landmarks.forEach((pt, i) => {
+                        if (i % 8 === 0) {
+                            ctx.beginPath();
+                            ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 1.5, 0, 2 * Math.PI);
+                            ctx.fill();
+                        }
+                    });
+                    
+                    // Indicator text
+                    ctx.fillStyle = "#06b6d4";
+                    ctx.font = "bold 12px Outfit";
+                    ctx.fillText("FACIAL BIOMETRICS: LOCKED", 20, 30);
+                } else {
+                    hasFaceDetected = false;
+                    ctx.fillStyle = "#f43f5e";
+                    ctx.font = "bold 12px Outfit";
+                    ctx.fillText("ALIGN FACE IN SCREEN", 20, 30);
+                }
+            });
+
+            // Start frame processing loop
+            const camera = new Camera(video, {
+                onFrame: async () => {
+                    if (currentStream && activeCameraMode === mode) {
+                        await mesh.send({ image: video });
+                    }
+                },
+                width: 640,
+                height: 480
+            });
+            
+            camera.start();
+            activeMeshInstance = mesh;
+            activeCameraInstance = camera;
+        }
+
+        function captureVideoFrameDataUrl(videoId) {
+            const video = document.getElementById(videoId);
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL("image/jpeg");
+        }
+
+        function clearCapturedSnapshot(mode, defaultMessage) {
+            const cfg = CAMERA_MODES[mode];
+            if (!cfg) return;
+            if (cfg.inputId) document.getElementById(cfg.inputId).value = "";
+            if (cfg.previewId) {
+                const preview = document.getElementById(cfg.previewId);
+                preview.src = "";
+                preview.classList.add("hidden");
+            }
+            if (cfg.statusId) {
+                const statusText = document.getElementById(cfg.statusId);
+                statusText.textContent = defaultMessage;
+                statusText.className = "text-xs text-cyan-400 text-center font-medium";
+            }
+        }
+
+        // Snapshot capture for registration and student portal login
+        function captureSnapshot(mode = 'reg') {
+            const cfg = CAMERA_MODES[mode];
+            if (!cfg || activeCameraMode !== mode || !currentStream || !hasFaceDetected) {
+                showToast("Please start the camera and align your face until biometrics lock.", "error");
+                return null;
+            }
+
+            const imgData = captureVideoFrameDataUrl(cfg.videoId);
+            document.getElementById(cfg.inputId).value = imgData;
+
+            if (cfg.previewId) {
+                const preview = document.getElementById(cfg.previewId);
+                preview.src = imgData;
+                preview.classList.remove("hidden");
+            }
+
+            const statusText = document.getElementById(cfg.statusId);
+            statusText.textContent = mode === 'reg'
+                ? "✔ Permanent registration photo captured!"
+                : "✔ Login face photo captured!";
+            statusText.className = "text-xs text-emerald-400 text-center font-bold";
+
+            if (mode === 'reg') {
+                const submitBtn = document.getElementById("reg-submit-btn");
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Complete Enrollment";
+                submitBtn.className = "w-full py-3 mt-4 rounded-xl btn-primary glow-blue font-semibold text-sm transition-all duration-300";
+                showToast("Permanent facial photo captured!", "success");
+            } else {
+                showToast("Login face photo captured! Click Verify Face & Access Student Portal.", "success");
+            }
+            return imgData;
+        }
+
+        // --- SUBMISSIONS ---
+
+        async function handleStudentRegister(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById("reg-name").value;
+            const roll = document.getElementById("reg-roll").value;
+            const email = document.getElementById("reg-email").value;
+            const password = document.getElementById("reg-password").value;
+            const imgData = document.getElementById("reg-image-data").value;
+            
+            if (!imgData) {
+                showToast("Please capture a facial signature first.", "error");
+                return;
+            }
+            
+            // Convert Base64 dataURL to blob
+            const fetchRes = await fetch(imgData);
+            const blob = await fetchRes.blob();
+            
+            const formData = new FormData();
+            formData.append("name", name);
+            formData.append("roll_number", roll);
+            formData.append("email", email);
+            formData.append("password", password);
+            formData.append("face_image", blob, "face.jpg");
+            
+            const submitBtn = document.getElementById("reg-submit-btn");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Registering student...";
+            let registered = false;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/register-student`, {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    registered = true;
+                    showToast(data.message || "Registration successful! You can now log in.", "success");
+                    // Reset form
+                    document.getElementById("student-register-form").reset();
+                    clearCapturedSnapshot("reg", "No permanent photo captured yet");
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "Complete Enrollment (Scan Face First)";
+                    submitBtn.className = "w-full py-3 mt-4 rounded-xl bg-gray-700 text-gray-400 font-semibold text-sm transition-all duration-300 cursor-not-allowed";
+                    
+                    stopAllCameras();
+                    switchTab('student');
+                } else {
+                    showToast(data.detail || `Registration failed (HTTP ${res.status}).`, "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            } finally {
+                if (!registered) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Complete Enrollment";
+                }
+            }
+        }
+
+        let pendingFaceSetupToken = null;
+
+        function showStudentLoginAlert(message, tone = "error") {
+            const box = document.getElementById("student-login-alert");
+            if (!box) return;
+            if (!message) {
+                box.classList.add("hidden");
+                box.textContent = "";
+                return;
+            }
+            const styles = tone === "success"
+                ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                : "border-rose-400/40 bg-rose-500/10 text-rose-200";
+            box.className = `rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${styles}`;
+            box.textContent = message;
+        }
+
+        function resetFaceSetupMode() {
+            pendingFaceSetupToken = null;
+            document.getElementById("login-face-setup-panel")?.classList.add("hidden");
+            showStudentLoginAlert("");
+        }
+
+        async function handleRegisterMissingFace() {
+            if (!pendingFaceSetupToken) {
+                showToast("Please enter your credentials and try logging in first.", "error");
+                return;
+            }
+            let imgData = document.getElementById("login-image-data").value;
+            if (!imgData && activeCameraMode === "login" && currentStream && hasFaceDetected) {
+                imgData = captureSnapshot("login");
+            }
+            if (!imgData) {
+                showToast("Start the camera and capture your face photo first.", "error");
+                return;
+            }
+
+            const btn = document.getElementById("register-missing-face-btn");
+            btn.disabled = true;
+            btn.textContent = "Registering face...";
+
+            try {
+                const fetchRes = await fetch(imgData);
+                const blob = await fetchRes.blob();
+                const formData = new FormData();
+                formData.append("setup_token", pendingFaceSetupToken);
+                formData.append("face_image", blob, "register_face.jpg");
+
+                const res = await fetch(`${API_BASE}/api/auth/register-face`, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    resetFaceSetupMode();
+                    clearCapturedSnapshot("login", "Face registered! Capture a fresh photo and click Verify Face to log in.");
+                    showStudentLoginAlert(data.message || "Face profile registered! Now capture your photo and click Verify Face to log in.", "success");
+                    showToast(data.message || "Face profile registered successfully!", "success");
+                } else {
+                    showStudentLoginAlert(data.detail || "Could not register face profile.", "error");
+                    showToast(data.detail || "Could not register face profile.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Register Face Profile";
+            }
+        }
+
+        async function handleStudentLogin(e) {
+            e.preventDefault();
+            showStudentLoginAlert("");
+            const identity = document.getElementById("student-login-identity").value;
+            const password = document.getElementById("student-login-password").value;
+            let imgData = document.getElementById("login-image-data").value;
+
+            if (!imgData && activeCameraMode === "login" && currentStream && hasFaceDetected) {
+                imgData = captureSnapshot("login");
+            }
+            if (!imgData) {
+                showToast("Please start the camera and capture your face photo to verify your identity.", "error");
+                return;
+            }
+
+            const fetchRes = await fetch(imgData);
+            const blob = await fetchRes.blob();
+            
+            const formData = new FormData();
+            formData.append("identity", identity);
+            formData.append("password", password);
+            formData.append("face_image", blob, "login_face.jpg");
+
+            const submitBtn = document.getElementById("student-login-submit-btn");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Verifying face & credentials...";
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login-student`, {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    resetFaceSetupMode();
+                    stopAllCameras();
+                    setToken(data.access_token, "student", data.user);
+                    showToast(`Face verified (${data.similarity || 100}%). Login successful!`, "success");
+                    setTimeout(() => window.location.href = "student.html", 800);
+                } else if (res.status === 403 && data.code === "FACE_NOT_REGISTERED" && data.setup_token) {
+                    pendingFaceSetupToken = data.setup_token;
+                    const studentLabel = data.student ? `${data.student.name} (${data.student.roll_number})` : identity;
+                    document.getElementById("login-face-setup-msg").textContent =
+                        `No face profile is registered for ${studentLabel}. Capture a clear face photo on the right and click "Register Face Profile" to save it to your account.`;
+                    document.getElementById("login-face-setup-panel").classList.remove("hidden");
+                    showStudentLoginAlert(data.detail || "Face profile is not registered for this account.", "error");
+                    showToast(data.detail || "Face profile is not registered. Please register your face.", "error");
+                } else {
+                    clearCapturedSnapshot("login", "Capture your live photo to match your registered email/roll number");
+                    showStudentLoginAlert(data.detail || "Invalid login credentials or face mismatch.", "error");
+                    showToast(data.detail || "Invalid login credentials or face mismatch.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `Verify Face &amp; Access Student Portal <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>`;
+            }
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const identity = document.getElementById("admin-login-identity").value;
+            const password = document.getElementById("admin-login-password").value;
+            
+            const formData = new FormData();
+            formData.append("username_or_email", identity);
+            formData.append("password", password);
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login-admin`, {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    setToken(data.access_token, "admin", data.user);
+                    showToast("Admin login successful!", "success");
+                    setTimeout(() => window.location.href = "admin.html", 800);
+                } else {
+                    showToast(data.detail || "Invalid admin credentials.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            }
+        }
+        
+        async function handleAdminRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById("admin-reg-username").value;
+            const email = document.getElementById("admin-reg-email").value;
+            const password = document.getElementById("admin-reg-password").value;
+            
+            const formData = new FormData();
+            formData.append("username", username);
+            formData.append("email", email);
+            formData.append("password", password);
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/register-admin`, {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    showToast("Admin registered successfully! You can now log in.", "success");
+                    hideAdminRegister();
+                    document.getElementById("admin-login-identity").value = username;
+                } else {
+                    showToast(data.detail || "Registration failed.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            }
+        }
+
+        async function triggerKioskScan() {
+            if (!currentStream || !hasFaceDetected) {
+                showToast("Scanner cannot lock face. Stand in front of camera.", "error");
+                return;
+            }
+            
+            const video = document.getElementById("webcam-kiosk");
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const imgData = canvas.toDataURL("image/jpeg");
+            const fetchRes = await fetch(imgData);
+            const blob = await fetchRes.blob();
+            
+            const formData = new FormData();
+            formData.append("face_image", blob, "scan.jpg");
+            formData.append("device_info", navigator.userAgent);
+            
+            const statusText = document.getElementById("kiosk-status-text");
+            statusText.textContent = "Scanning features...";
+            statusText.classList.remove("hidden");
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/attendance/mark-kiosk`, {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    showToast(`Success! Attendance marked for ${data.student_name} (${data.roll_number})`, "success");
+                    
+                    // Flash screen green momentarily for visual feedback
+                    const scannerWrapper = document.getElementById("kiosk-scanner-container");
+                    scannerWrapper.classList.remove("active");
+                    scannerWrapper.style.borderColor = "var(--neon-green)";
+                    scannerWrapper.style.boxShadow = "0 0 30px rgba(16, 185, 129, 0.6)";
+                    
+                    setTimeout(() => {
+                        scannerWrapper.classList.add("active");
+                        scannerWrapper.style.borderColor = "";
+                        scannerWrapper.style.boxShadow = "";
+                    }, 2000);
+                    
+                } else {
+                    showToast(data.detail || "Verification failed.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            } finally {
+                statusText.classList.add("hidden");
+            }
+        }
+
+        // Forgot Password UI Helpers
+        function openForgotPassword(role) {
+            document.getElementById("forgot-role").value = role;
+            const title = document.getElementById("forgot-modal-title");
+            const desc = document.getElementById("forgot-modal-desc");
+            const identifierLabel = document.getElementById("forgot-identifier-label");
+            const identifierInput = document.getElementById("forgot-identifier");
+            
+            if (role === 'student') {
+                title.textContent = "Reset Student Password";
+                desc.textContent = "Please verify your email and Roll Number to set a new password.";
+                identifierLabel.textContent = "Roll Number / ID";
+                identifierInput.placeholder = "CS2026045";
+            } else {
+                title.textContent = "Reset Admin Password";
+                desc.textContent = "Please verify your email and Admin Username to set a new password.";
+                identifierLabel.textContent = "Username";
+                identifierInput.placeholder = "admin_username";
+            }
+            
+            // Reset input values
+            document.getElementById("forgot-email").value = "";
+            identifierInput.value = "";
+            document.getElementById("forgot-new-password").value = "";
+            
+            // Show modal
+            document.getElementById("forgot-password-modal").classList.remove("hidden");
+        }
+        
+        function closeForgotPassword() {
+            document.getElementById("forgot-password-modal").classList.add("hidden");
+        }
+        
+        async function handleForgotPasswordSubmit(e) {
+            e.preventDefault();
+            const role = document.getElementById("forgot-role").value;
+            const email = document.getElementById("forgot-email").value;
+            const identifier = document.getElementById("forgot-identifier").value;
+            const newPassword = document.getElementById("forgot-new-password").value;
+            
+            const formData = new FormData();
+            formData.append("email", email);
+            formData.append("new_password", newPassword);
+            
+            let url = "";
+            if (role === 'student') {
+                formData.append("roll_number", identifier);
+                url = `${API_BASE}/api/auth/forgot-password-student`;
+            } else {
+                formData.append("username", identifier);
+                url = `${API_BASE}/api/auth/forgot-password-admin`;
+            }
+            
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await safeParseJson(res);
+                if (res.ok) {
+                    showToast("Password reset successful! You can now log in.", "success");
+                    closeForgotPassword();
+                } else {
+                    showToast(data.detail || "Verification failed. Details do not match.", "error");
+                }
+            } catch (err) {
+                showToast("Cannot reach server. Please ensure the backend is running on port 8000.", "error");
+            }
+        }
+
+        // On Load: Default tab is Student
+        window.onload = () => {
+            // If already logged in, redirect accordingly
+            const token = getToken();
+            const role = getRole();
+            if (token && role) {
+                if (role === "admin") window.location.href = "admin.html";
+                else window.location.href = "student.html";
+            }
+        }
+    </script>
+</body>
+</html>
